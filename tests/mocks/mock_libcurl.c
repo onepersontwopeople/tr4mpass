@@ -16,7 +16,46 @@
 #include <string.h>
 #include <stdarg.h>
 
-#include <curl/curl.h>
+/* Minimal forward declarations to avoid pulling system curl headers into the mock.
+ * The real libcurl headers can be heavy and introduce macro/type conflicts
+ * when building a link-time interposition mock. The mock only needs a
+ * handful of types and constants used by the tests, so forward-declare them
+ * here.
+ */
+
+#include <stddef.h>
+
+typedef void CURL;
+
+typedef enum {
+    CURLE_OK = 0,
+    CURLE_FAILED_INIT = 2
+} CURLcode;
+
+/* Basic curl callback typedefs used by curl_global_init_mem */
+typedef void *(*curl_malloc_callback)(size_t size);
+typedef void (*curl_free_callback)(void *ptr);
+typedef void *(*curl_realloc_callback)(void *ptr, size_t size);
+typedef char *(*curl_strdup_callback)(const char *s);
+typedef void *(*curl_calloc_callback)(size_t nmemb, size_t size);
+
+/* Minimal option/info enums the mock inspects */
+typedef enum {
+    CURLOPT_WRITEDATA = 10001,
+    CURLOPT_URL = 10002,
+    CURLOPT_WRITEFUNCTION = 20011
+} CURLoption;
+
+typedef enum {
+    CURLINFO_RESPONSE_CODE = 0x200000
+} CURLINFO;
+
+/* Minimal curl_slist definition used by the mock */
+struct curl_slist { char *data; struct curl_slist *next; };
+
+/* Type alias for the write callback signature used by curl. */
+typedef size_t (*curl_write_cb_t)(void *ptr, size_t size, size_t nmemb,
+                                  void *userdata);
 
 /* Type alias for the write callback signature used by curl. */
 typedef size_t (*curl_write_cb_t)(void *ptr, size_t size, size_t nmemb,
